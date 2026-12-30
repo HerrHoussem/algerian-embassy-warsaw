@@ -15,4 +15,4 @@ export const translations={
 };
 export const links:Record<string,string>={
  'biometric-documents':'/en/consular-services/biometric-documents-1','forms':'/en/consular-services/forms','passport-tracking':'https://services.mfa.gov.dz/fr/embwarsaw/passport','contact':'/en/contact','consular-registration':'/en/consular-services/consular-registration','visa':'/en/services-for-foreigners/entry-visa-to-algeria','other-services':'/en/consular-services/others-services-1','algeria-poland':'/en/bilateral-relations/algeria-poland-relations','activities':'/en/embassys-activities','news':'/en/news-and-press-releases','announcements':'/en/announcements','embassy-services':'/en/staff-and-services/embassy-services','history':'/en/discover-algeria-1/history-of-algeria-1'};
-export const official=(id:string)=>{const path=links[id];return path?(path.startsWith('http')?path:`https://embwarsaw.mfa.gov.dz${path}`):`https://embwarsaw.mfa.gov.dz/en/`};
+export const official=(id:string):string=>{const path=links[id];return path?(path.startsWith('http')?path:`https://embwarsaw.mfa.gov.dz${path}`):'https://embwarsaw.mfa.gov.dz/en/';};
