@@ -1,2 +1,18 @@
-@tailwind base;@tailwind components;@tailwind utilities;
-:root{color-scheme:light}body{background:#f8faf8;color:#172b25;font-family:Arial,Helvetica,sans-serif}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #d8b56c;outline-offset:3px}.hero{background:radial-gradient(circle at 78% 25%,#267c5d 0%,transparent 38%),linear-gradient(125deg,#06432f,#0b6248)}.card{background:white;border:1px solid #e4eae6;border-radius:20px;box-shadow:0 8px 28px #092f2010}.card:hover{border-color:#a5c8b6;transform:translateY(-2px);transition:.2s}.tag{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+:root{color-scheme:light}
+html{scroll-behavior:smooth}
+body{background:#f8faf8;color:#172b25;font-family:Arial,Helvetica,sans-serif}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #d8b56c;outline-offset:3px}
+.hero{background:radial-gradient(circle at 78% 25%,#267c5d 0%,transparent 38%),linear-gradient(125deg,#06432f,#0b6248)}
+.card{background:white;border:1px solid #e4eae6;border-radius:20px;box-shadow:0 8px 28px #092f2010;transition:transform .2s,border-color .2s}
+.card:hover{border-color:#a5c8b6;transform:translateY(-2px)}
+.tag{font-size:11px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.ticker-shell{background:#07543c;color:#fff;padding:12px 0;overflow:hidden}
+.ticker-viewport{flex:1;min-width:0;overflow:hidden}
+.ticker-track{display:flex;width:max-content;gap:36px;animation:move-ticker 38s linear infinite}
+.ticker-track:hover,.ticker-paused{animation-play-state:paused}
+.ticker-item{display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+@keyframes move-ticker{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.ticker-track{animation:none}.card{transition:none}html{scroll-behavior:auto}}
