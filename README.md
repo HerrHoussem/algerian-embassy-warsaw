@@ -1,15 +1,22 @@
-# Embassy branding update (unofficial prototype)
+# Embassy of Algeria in Warsaw — Unofficial redesign
 
-Files:
-- `public/embassy-emblem.png` — user-provided emblem
-- `app/EmbassyHeader.tsx` — responsive multilingual header
+Independent demonstration, not affiliated with or operated by the Embassy.
 
-## Integrate into the existing Next.js project
-1. Upload `public/embassy-emblem.png` to the repository's `public` folder.
-2. Upload `app/EmbassyHeader.tsx` to the repository's `app` folder.
-3. In `app/site.tsx`, add `import EmbassyHeader from './EmbassyHeader';` near the other imports.
-4. Find the existing `<header ...>` block, starting with `<header className="bg-white border-b border-gray-100 sticky top-0 z-20">` and ending at its matching `</header>` before `{!page?`. Replace that entire header block with `<EmbassyHeader locale={locale} page={page} />`.
-5. Keep the existing prominent unofficial-design banner above the header. Do not remove it.
-6. Commit changes to `main` and inspect the new Vercel deployment.
+## Features
+- Next.js App Router, TypeScript, Tailwind CSS, English/French/Arabic and RTL.
+- Responsive navigation. Keep your existing public/embassy-emblem.png from GitHub (not included in this package).
+- Scrolling announcement links with pause control. These are static official-source links, **not a live feed**.
+- Homepage search across section titles and IDs. This is local navigation search, not full-text indexing.
+- Embassy contact details, Google Maps embed and directions.
+- X and YouTube links. Facebook omitted pending a verified page URL.
+- Floating rule-based consular helper with a small set of prewritten, multilingual responses and official links. **Not generative AI**; no personal data is submitted or stored.
+- Existing consular sections retained as navigation and official-source links. Most pages are not full content reproductions.
 
-This update is visual only. It does not create an official embassy website or authorize the use of government services.
+## Deploy via GitHub + Vercel
+Upload the **contents** of this folder to the repository root, preserving `app`, `lib`, `public` and configuration files. If GitHub web upload fails for nested folders, use GitHub Desktop. Check for accidental spaces in `[locale]` and `[...slug]` directory names. Vercel should use the Next.js preset and root `./`.
+
+## Testing
+`npm install && npm run build` with Node.js 20+. The build was **not verified in this environment** because dependency installation timed out without network access. Check Vercel logs after commit.
+
+## Sources and caution
+Source material: https://embwarsaw.mfa.gov.dz/en/announcements and https://embwarsaw.mfa.gov.dz/en/news-and-press-releases . Embassy contact details are from its official website. Keep the existing emblem in your repository. Official procedures and fees must be checked at the embassy's site before use. No government authorization is claimed.
