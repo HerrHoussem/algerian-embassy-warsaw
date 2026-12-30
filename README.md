@@ -1,30 +1,15 @@
-# Algerian Embassy in Warsaw — Unofficial Redesign
+# Embassy branding update (unofficial prototype)
 
-A modern, responsive **unofficial demonstration** using Next.js App Router, TypeScript, and Tailwind CSS.
+Files:
+- `public/embassy-emblem.png` — user-provided emblem
+- `app/EmbassyHeader.tsx` — responsive multilingual header
 
-## Run locally
+## Integrate into the existing Next.js project
+1. Upload `public/embassy-emblem.png` to the repository's `public` folder.
+2. Upload `app/EmbassyHeader.tsx` to the repository's `app` folder.
+3. In `app/site.tsx`, add `import EmbassyHeader from './EmbassyHeader';` near the other imports.
+4. Find the existing `<header ...>` block, starting with `<header className="bg-white border-b border-gray-100 sticky top-0 z-20">` and ending at its matching `</header>` before `{!page?`. Replace that entire header block with `<EmbassyHeader locale={locale} page={page} />`.
+5. Keep the existing prominent unofficial-design banner above the header. Do not remove it.
+6. Commit changes to `main` and inspect the new Vercel deployment.
 
-```bash
-npm install
-npm run dev
-```
-
-Open http://localhost:3000 (redirects to `/en`). Requires Node.js 20+.
-
-## Included
-- Responsive homepage, mobile navigation, services grid and grouped site sections.
-- English, French, Arabic with RTL layout.
-- Searchable section navigation and internal routes for the embassy's existing section structure.
-- Passport renewal, forms, contact and tracking entry points.
-- Links to official services for source verification.
-- Prominent unofficial prototype notice.
-
-## Important scope note
-This is a functional **front-end prototype**, not an authorized replacement. Most section detail pages are navigation shells linking to official source pages; they are **not** full reproductions or translations of every existing page. The content should be reviewed with the embassy before any production launch. No official backend, booking, form submission or tracking integration is implemented. No government branding or endorsement is claimed.
-
-## Next steps
-1. Audit every original page and build an approved content inventory.
-2. Add full verified translations, source links and downloadable files.
-3. Replace placeholder page shells with CMS-managed content.
-4. Test accessibility, mobile navigation, SEO, and security.
-5. Obtain embassy authorization before deploying as an official service.
+This update is visual only. It does not create an official embassy website or authorize the use of government services.
