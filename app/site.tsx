@@ -104,14 +104,14 @@ export default function Site({
         <>
           {/* HERO SECTION */}
           <section className="hero text-white">
-            <div className="max-w-7xl mx-auto px-5 lg:px-8 py-20 md:py-28 grid lg:grid-cols-2 gap-14 items-center">
+            <div className="max-w-7xl mx-auto px-5 lg:px-8 py-16 md:py-24 grid lg:grid-cols-[1.08fr_.92fr] gap-12 items-center">
 
               <div>
                 <div className="inline-flex items-center rounded-full bg-white/10 border border-white/20 px-4 py-2 text-xs font-semibold mb-8">
                   🇩🇿 Algeria · Poland · Baltic States
                 </div>
 
-                <h1 className="text-4xl md:text-6xl font-bold leading-tight max-w-2xl">
+                <h1 className="text-4xl md:text-6xl font-bold leading-[1.08] tracking-[-.035em] max-w-2xl">
                   {t.heroTitle}
                 </h1>
 
@@ -122,7 +122,7 @@ export default function Site({
                 <div className="flex flex-wrap gap-3 mt-9">
                   <Link
                     href={href('biometric-documents')}
-                    className="bg-white text-forest rounded-xl px-6 py-4 font-bold flex items-center gap-2"
+                    className="bg-[#f4d99e] text-[#173c2f] rounded-xl px-6 py-4 font-bold flex items-center gap-2 shadow-lg shadow-black/10 transition hover:bg-white"
                   >
                     {t.passport}
                     <ArrowRight size={18} />
@@ -130,7 +130,7 @@ export default function Site({
 
                   <Link
                     href={href('contact')}
-                    className="border border-white/50 rounded-xl px-6 py-4 font-bold"
+                    className="border border-white/35 bg-white/5 rounded-xl px-6 py-4 font-bold transition hover:bg-white/10"
                   >
                     {t.contact}
                   </Link>
@@ -138,7 +138,7 @@ export default function Site({
               </div>
 
               {/* CONSULAR SERVICES CARD */}
-              <div className="rounded-3xl border border-white/20 bg-white/10 backdrop-blur p-8 md:p-12 shadow-2xl">
+              <div className="rounded-[1.75rem] border border-white/20 bg-white/[.09] backdrop-blur-md p-7 md:p-10 shadow-[0_24px_70px_rgba(0,0,0,.2)]">
 
                 <div className="text-gold tag mb-5">
                   CONSULAR SERVICES
