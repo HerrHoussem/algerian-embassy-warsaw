@@ -9,7 +9,7 @@ Independent demonstration, not affiliated with or operated by the Embassy.
 - Homepage search across section titles and IDs. This is local navigation search, not full-text indexing.
 - Embassy contact details, Google Maps embed and directions.
 - X and YouTube links. Facebook omitted pending a verified page URL.
-- Floating rule-based consular helper with a small set of prewritten, multilingual responses and official links. **Not generative AI**; no personal data is submitted or stored.
+- Floating multilingual consular helper with typo-tolerant topic matching, suggested questions, and links to official sources. It uses local rules, not generative AI; questions are not sent to an external AI service.
 - Existing consular sections retained as navigation and official-source links. Most pages are not full content reproductions.
 
 ## Deploy via GitHub + Vercel
