@@ -33,7 +33,7 @@ const intents: Intent[] = [
   },
   {
     id: 'birth-certificate-12s',
-    keywords: ['12s', '12 s', 'birth', 'birthcertificate', 'certificate', 'acte', 'naissance', 'ميلاد', 'شهادة', '12س'],
+    keywords: ['12s', '12س', 'birth', 'birth certificate', 'birthcertificate', 'naissance', 'acte de naissance', 'ميلاد', 'شهادة الميلاد'],
     answer: {
       en: 'The 12S birth certificate has its own consular information page. Follow the current official instructions there; if you meant another birth certificate service, tell me which one.',
       fr: 'L’acte de naissance 12S dispose d’une page consulaire dédiée. Suivez les instructions officielles à jour ; si vous parlez d’un autre acte, précisez lequel.',
@@ -51,7 +51,7 @@ const intents: Intent[] = [
   },
   {
     id: 'civil-status',
-    keywords: ['civil status', 'civil registration', 'marriage', 'married', 'birth record', 'death certificate', 'acte etat civil', 'etat civil', 'état civil', 'mariage', 'زواج', 'حالة مدنية', 'الحالة المدنية'],
+    keywords: ['civil status', 'civil registration', 'marriage', 'married', 'birth record', 'death', 'death certificate', 'marriage certificate', 'décès', 'acte de décès', 'acte de mariage', 'وفاة', 'acte etat civil', 'etat civil', 'état civil', 'mariage', 'زواج', 'حالة مدنية', 'الحالة المدنية'],
     answer: {
       en: 'Civil status requests can involve different documents and procedures. Check the Embassy’s official civil status page for the service you need and its current instructions.',
       fr: 'Les démarches d’état civil peuvent nécessiter des pièces et procédures différentes. Consultez la page officielle de l’ambassade correspondant à votre demande et ses instructions à jour.',
@@ -69,7 +69,7 @@ const intents: Intent[] = [
   },
   {
     id: 'other-services',
-    keywords: ['fee', 'fees', 'price', 'cost', 'charge', 'tariff', 'frais', 'tarif', 'cout', 'coût', 'appointment', 'booking', 'rendezvous', 'rendez vous', 'legalization', 'legalisation', 'power of attorney', 'procuration', 'service national', 'military service', 'رسوم', 'تكلفة', 'موعد', 'تصديق', 'وكالة', 'خدمة وطنية'],
+    keywords: ['fee', 'fees', 'price', 'cost', 'charge', 'tariff', 'frais', 'tarif', 'cout', 'coût', 'appointment', 'booking', 'rendezvous', 'rendez vous', 'legalization', 'legalisation', 'power of attorney', 'procuration', 'service national', 'military service', 'how much', 'combien', 'كم', 'رسوم', 'تكلفة', 'موعد', 'تصديق', 'وكالة', 'خدمة وطنية'],
     answer: {
       en: 'Fees and consular procedures can change, and I can’t confirm a current amount or appointment availability. Please check the Embassy’s official instructions or contact the Embassy directly before making plans.',
       fr: 'Les frais et démarches consulaires peuvent changer. Je ne peux pas confirmer un montant actuel ni la disponibilité d’un rendez-vous. Vérifiez les instructions officielles ou contactez directement l’ambassade avant toute démarche.',
@@ -87,7 +87,7 @@ const intents: Intent[] = [
   },
   {
     id: 'passport-tracking',
-    keywords: ['tracking', 'track', 'status', 'follow', 'following', 'suivi', 'suivre', 'statut', 'متابعة', 'تتبع', 'حالة'],
+    keywords: ['tracking', 'track', 'status', 'follow', 'following', 'suivi', 'suivre', 'statut', 'passport ready', 'passeport prêt', 'جواز جاهز', 'متابعة', 'تتبع', 'حالة'],
     answer: {
       en: 'You can check the status of a biometric passport through the official passport tracking service. Use the details requested on that official service only.',
       fr: 'Vous pouvez vérifier l’état d’un passeport biométrique avec le service officiel de suivi. Saisissez les informations demandées uniquement sur ce service officiel.',
@@ -105,15 +105,17 @@ const intents: Intent[] = [
   },
 ];
 
-const stopWords = new Set(['i', 'me', 'my', 'the', 'a', 'an', 'is', 'are', 'do', 'does', 'can', 'how', 'what', 'where', 'please', 'need', 'want', 'for', 'to', 'of', 'and', 'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'je', 'mon', 'ma', 'mes', 'comment', 'quel', 'quelle', 'est', 'ou', 'où', 'pour', 'et', 'اريد', 'أريد', 'من', 'فضلك', 'كيف', 'ما', 'هل', 'عن', 'في', 'و']);
+const stopWords = new Set(['i', 'me', 'my', 'the', 'a', 'an', 'is', 'are', 'do', 'does', 'can', 'how', 'what', 'where', 'please', 'need', 'want', 'for', 'to', 'of', 'and', 'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'je', 'mon', 'ma', 'mes', 'comment', 'quel', 'quelle', 'est', 'ou', 'où', 'pour', 'et', 'اريد', 'أريد', 'من', 'فضلك', 'كيف', 'ما', 'هل', 'عن', 'في', 'و'].map(normalize));
 
 function normalize(value: string) {
   return value.toLocaleLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .replace(/\s+/g, ' ').trim();
+    .replace(/\s+/g, ' ').trim()
+    .replace(/\b12 (s|س)(?=\s|$)/g, '12$1');
 }
 
 function editDistance(a: string, b: string) {
@@ -130,8 +132,13 @@ function editDistance(a: string, b: string) {
   return row[b.length];
 }
 
+// Remove the Arabic article so that "الجواز" and "جواز" match.
+function stripArticle(word: string) {
+  return word.replace(/^(?:وال|بال|كال|فال|لل|ال)(?=[\u0621-\u064A]{3,})/, '');
+}
+
 function words(value: string) {
-  return normalize(value).split(' ').filter((word) => word && !stopWords.has(word));
+  return normalize(value).split(' ').filter((word) => word && !stopWords.has(word)).map(stripArticle);
 }
 
 function matchesWord(queryWord: string, knownWord: string) {
@@ -142,15 +149,50 @@ function matchesWord(queryWord: string, knownWord: string) {
   return editDistance(queryWord, knownWord) <= allowedMistakes;
 }
 
+// Prepared once, not on every question.
+const index = intents.map((intent) => ({
+  intent,
+  phrases: intent.keywords.map(words).filter((phrase) => phrase.length > 0),
+}));
+
+// A matched word scores 1. A complete phrase ("birth certificate") scores extra,
+// so specific requests win over loosely related ones.
 function findIntents(query: string) {
   const queryWords = words(query);
-  const scored = intents.map((intent) => {
-    const knownWords = [...new Set(intent.keywords.flatMap(words))];
-    const hits = queryWords.filter((queryWord) => knownWords.some((knownWord) => matchesWord(queryWord, knownWord))).length;
-    return { intent, hits };
-  }).filter((result) => result.hits > 0).sort((a, b) => b.hits - a.hits);
-  if (!scored.length) return [];
-  return scored.filter((result) => result.hits === scored[0].hits).slice(0, 2).map((result) => result.intent);
+  const scored = index.map(({ intent, phrases }) => {
+    const matched = new Set<string>();
+    let bonus = 0;
+    for (const phrase of phrases) {
+      const found = phrase.map((known) => queryWords.find((word) => matchesWord(word, known)));
+      if (found.some((word) => word === undefined)) continue;
+      found.forEach((word) => matched.add(word as string));
+      if (phrase.length > 1) bonus = Math.max(bonus, phrase.length);
+    }
+    return { intent, score: matched.size + bonus };
+  }).filter((result) => result.score > 0).sort((a, b) => b.score - a.score);
+  if (!scored.length) {
+    // "Where is the embassy?" names no service, so offer the contact details.
+    const asksForEmbassy = ['embassy', 'ambassade', 'سفارة'].some((name) => queryWords.includes(stripArticle(normalize(name))));
+    return asksForEmbassy ? intents.filter((intent) => intent.id === 'contact') : [];
+  }
+  return scored.filter((result) => result.score === scored[0].score).slice(0, 2).map((result) => result.intent);
+}
+
+const smallTalk: { words: string[]; reply: Record<Locale, string> }[] = [
+  {
+    words: ['hello', 'hi', 'hey', 'bonjour', 'salut', 'bonsoir', 'salam', 'مرحبا', 'سلام', 'السلام عليكم'],
+    reply: { en: 'Hello! Which consular service do you need?', fr: 'Bonjour ! De quel service consulaire avez-vous besoin ?', ar: 'مرحباً! ما الخدمة القنصلية التي تحتاجها؟' },
+  },
+  {
+    words: ['thanks', 'thank you', 'merci', 'شكرا', 'شكرا لك'],
+    reply: { en: 'You’re welcome. Ask me if you need anything else.', fr: 'Avec plaisir. N’hésitez pas si vous avez une autre question.', ar: 'على الرحب والسعة. اسألني إن احتجت إلى شيء آخر.' },
+  },
+];
+
+// Only a message that is nothing but a greeting or thanks counts as small talk.
+function findSmallTalk(query: string) {
+  const text = normalize(query);
+  return smallTalk.find((item) => item.words.some((word) => normalize(word) === text));
 }
 
 type ChatMessage = { from: 'user' | 'bot'; text: string; links?: string[] };
@@ -167,8 +209,17 @@ export function ConsularHelp({ locale }: { locale: Locale }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const t = copy[locale];
 
-  function answer(question: string) {
+  function answer(question: string): { text: string; links?: string[] } {
+    const chat = findSmallTalk(question);
+    if (chat) return { text: chat.reply[locale] };
+
     const found = findIntents(question);
+    // A bare "how much?" refers to the service discussed just before.
+    if (found.length === 1 && found[0].id === 'other-services') {
+      const previous = [...messages].reverse().flatMap((message) => message.links ?? []).find((id) => id !== 'other-services' && id !== 'contact');
+      const topic = intents.find((intent) => intent.id === previous);
+      if (topic && words(question).length <= 2) found.push(topic);
+    }
     if (!found.length) return { text: t.unknown, links: ['other-services', 'contact'] };
     return {
       text: found.map((intent) => intent.answer[locale]).join('\n\n'),
