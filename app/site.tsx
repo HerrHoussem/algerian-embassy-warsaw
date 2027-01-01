@@ -24,6 +24,7 @@ import {
 
 import EmbassyHeader from './EmbassyHeader';
 import EmbassyFooter from './EmbassyFooter';
+import NewsSection from './NewsSection';
 
 import {
   AnnouncementTicker,
@@ -254,7 +255,7 @@ export default function Site({
                     </ul>
 
                     <Link
-                      href={href(g.items[0][0])}
+                      href={g.id === 'discover' ? `/${locale}/discover` : href(g.items[0][0])}
                       className="text-sm font-bold text-forest inline-block mt-5"
                     >
                       {t.learn} →
@@ -266,6 +267,9 @@ export default function Site({
             </section>
 
           </main>
+
+          {/* NEWS AND PRESS RELEASES */}
+          <NewsSection locale={locale} />
 
           {/* CONTACT MAP */}
           <ContactMap locale={locale} />
