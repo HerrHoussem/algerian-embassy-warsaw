@@ -13,6 +13,7 @@ export type NewsItem = {
   video?: string;
 };
 
+// Keep newest first. Summaries are short; the source link opens the full official item.
 export const news: NewsItem[] = [
   {
     id: 'sdg-review',
