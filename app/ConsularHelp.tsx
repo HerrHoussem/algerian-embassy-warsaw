@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
 import { Bot, Check, ChevronRight, ExternalLink, MessageCircle, Send, ShieldCheck, Sparkles, X } from 'lucide-react';
@@ -33,7 +33,7 @@ const intents: Intent[] = [
   },
   {
     id: 'birth-certificate-12s',
-    keywords: ['12s', '12س', 'birth', 'birth certificate', 'birthcertificate', 'naissance', 'acte de naissance', 'ميلاد', 'شهادة الميلاد'],
+    keywords: ['12s', '12 s', 'birth', 'birthcertificate', 'certificate', 'acte', 'naissance', 'ميلاد', 'شهادة', '12س'],
     answer: {
       en: 'The 12S birth certificate has its own consular information page. Follow the current official instructions there; if you meant another birth certificate service, tell me which one.',
       fr: 'L’acte de naissance 12S dispose d’une page consulaire dédiée. Suivez les instructions officielles à jour ; si vous parlez d’un autre acte, précisez lequel.',
@@ -51,7 +51,7 @@ const intents: Intent[] = [
   },
   {
     id: 'civil-status',
-    keywords: ['civil status', 'civil registration', 'marriage', 'married', 'birth record', 'death', 'death certificate', 'marriage certificate', 'décès', 'acte de décès', 'acte de mariage', 'وفاة', 'acte etat civil', 'etat civil', 'état civil', 'mariage', 'زواج', 'حالة مدنية', 'الحالة المدنية'],
+    keywords: ['civil status', 'civil registration', 'marriage', 'married', 'birth record', 'death certificate', 'acte etat civil', 'etat civil', 'état civil', 'mariage', 'زواج', 'حالة مدنية', 'الحالة المدنية'],
     answer: {
       en: 'Civil status requests can involve different documents and procedures. Check the Embassy’s official civil status page for the service you need and its current instructions.',
       fr: 'Les démarches d’état civil peuvent nécessiter des pièces et procédures différentes. Consultez la page officielle de l’ambassade correspondant à votre demande et ses instructions à jour.',
@@ -69,7 +69,7 @@ const intents: Intent[] = [
   },
   {
     id: 'other-services',
-    keywords: ['fee', 'fees', 'price', 'cost', 'charge', 'tariff', 'frais', 'tarif', 'cout', 'coût', 'appointment', 'booking', 'rendezvous', 'rendez vous', 'legalization', 'legalisation', 'power of attorney', 'procuration', 'service national', 'military service', 'how much', 'combien', 'كم', 'رسوم', 'تكلفة', 'موعد', 'تصديق', 'وكالة', 'خدمة وطنية'],
+    keywords: ['fee', 'fees', 'price', 'cost', 'charge', 'tariff', 'frais', 'tarif', 'cout', 'coût', 'appointment', 'booking', 'rendezvous', 'rendez vous', 'legalization', 'legalisation', 'power of attorney', 'procuration', 'service national', 'military service', 'رسوم', 'تكلفة', 'موعد', 'تصديق', 'وكالة', 'خدمة وطنية'],
     answer: {
       en: 'Fees and consular procedures can change, and I can’t confirm a current amount or appointment availability. Please check the Embassy’s official instructions or contact the Embassy directly before making plans.',
       fr: 'Les frais et démarches consulaires peuvent changer. Je ne peux pas confirmer un montant actuel ni la disponibilité d’un rendez-vous. Vérifiez les instructions officielles ou contactez directement l’ambassade avant toute démarche.',
@@ -87,7 +87,7 @@ const intents: Intent[] = [
   },
   {
     id: 'passport-tracking',
-    keywords: ['tracking', 'track', 'status', 'follow', 'following', 'suivi', 'suivre', 'statut', 'passport ready', 'passeport prêt', 'جواز جاهز', 'متابعة', 'تتبع', 'حالة'],
+    keywords: ['tracking', 'track', 'status', 'follow', 'following', 'suivi', 'suivre', 'statut', 'متابعة', 'تتبع', 'حالة'],
     answer: {
       en: 'You can check the status of a biometric passport through the official passport tracking service. Use the details requested on that official service only.',
       fr: 'Vous pouvez vérifier l’état d’un passeport biométrique avec le service officiel de suivi. Saisissez les informations demandées uniquement sur ce service officiel.',
@@ -105,17 +105,15 @@ const intents: Intent[] = [
   },
 ];
 
-const stopWords = new Set(['i', 'me', 'my', 'the', 'a', 'an', 'is', 'are', 'do', 'does', 'can', 'how', 'what', 'where', 'please', 'need', 'want', 'for', 'to', 'of', 'and', 'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'je', 'mon', 'ma', 'mes', 'comment', 'quel', 'quelle', 'est', 'ou', 'où', 'pour', 'et', 'اريد', 'أريد', 'من', 'فضلك', 'كيف', 'ما', 'هل', 'عن', 'في', 'و'].map(normalize));
+const stopWords = new Set(['i', 'me', 'my', 'the', 'a', 'an', 'is', 'are', 'do', 'does', 'can', 'how', 'what', 'where', 'please', 'need', 'want', 'for', 'to', 'of', 'and', 'le', 'la', 'les', 'un', 'une', 'des', 'de', 'du', 'je', 'mon', 'ma', 'mes', 'comment', 'quel', 'quelle', 'est', 'ou', 'où', 'pour', 'et', 'اريد', 'أريد', 'من', 'فضلك', 'كيف', 'ما', 'هل', 'عن', 'في', 'و']);
 
 function normalize(value: string) {
   return value.toLocaleLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
     .replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
     .replace(/[^\p{L}\p{N}\s]/gu, ' ')
-    .replace(/\s+/g, ' ').trim()
-    .replace(/\b12 (s|س)(?=\s|$)/g, '12$1');
+    .replace(/\s+/g, ' ').trim();
 }
 
 function editDistance(a: string, b: string) {
@@ -132,13 +130,8 @@ function editDistance(a: string, b: string) {
   return row[b.length];
 }
 
-// Remove the Arabic article so that "الجواز" and "جواز" match.
-function stripArticle(word: string) {
-  return word.replace(/^(?:وال|بال|كال|فال|لل|ال)(?=[\u0621-\u064A]{3,})/, '');
-}
-
 function words(value: string) {
-  return normalize(value).split(' ').filter((word) => word && !stopWords.has(word)).map(stripArticle);
+  return normalize(value).split(' ').filter((word) => word && !stopWords.has(word));
 }
 
 function matchesWord(queryWord: string, knownWord: string) {
@@ -149,58 +142,69 @@ function matchesWord(queryWord: string, knownWord: string) {
   return editDistance(queryWord, knownWord) <= allowedMistakes;
 }
 
-// Prepared once, not on every question.
-const index = intents.map((intent) => ({
+// Extend the vocabulary without changing the existing service URLs or answers.
+const aliases: Record<string, string[]> = {
+  'biometric-documents': ['باسبور', 'الباسبور', 'باسبوري', 'جوازي', 'الباسبور تاعي', 'راه يسالي', 'حاب نجدد', 'نحب نجدد', 'passport renewal', 'renew passport', 'passeport expire', 'paszport', 'odnowienie paszportu'],
+  'visa': ['wiza', 'wizy', 'فيزا الجزائر', 'visa algerie', 'wiza do algierii'],
+  'birth-certificate-12s': ['acte de naissance', 'birth certificate', 'شهادة الميلاد', '12 s', 'akt urodzenia'],
+  'consular-registration': ['carte consulaire', 'بطاقة قنصلية', 'نسجل في القنصلية', 'rejestracja konsularna'],
+  'civil-status': ['livret de famille', 'acte de mariage', 'acte de deces', 'عقد زواج', 'الدفتر العائلي', 'slub'],
+  'drivers-license': ['permis de conduire', 'رخصة السياقة', 'prawo jazdy'],
+  'other-services': ['rdv', 'رونديفو', 'رانديفو', 'شحال', 'بشحال', 'how much', 'combien', 'ile kosztuje', 'wizyta'],
+  'forms': ['formulaire', 'application form', 'تحميل استمارة', 'formularz'],
+  'passport-tracking': ['passport status', 'track passport', 'suivi passeport', 'وين راه جوازي', 'جوازي واجد', 'passeport pret', 'status paszportu'],
+  'contact': ['وين السفارة', 'adresse ambassade', 'kontakt', 'godziny otwarcia', 'ambasada adres', 'opening time'],
+};
+
+function stripArticle(word: string) {
+  return word.replace(/^(?:وال|بال|كال|فال|لل|ال)(?=[\u0621-\u064A]{3,})/, '');
+}
+function tokens(value: string) { return words(value).map(stripArticle); }
+const intentIndex = intents.map(intent => ({
   intent,
-  phrases: intent.keywords.map(words).filter((phrase) => phrase.length > 0),
+  phrases: [...intent.keywords, ...(aliases[intent.id] ?? [])].map(tokens).filter(p => p.length),
 }));
-
-// A matched word scores 1. A complete phrase ("birth certificate") scores extra,
-// so specific requests win over loosely related ones.
-function findIntents(query: string) {
-  const queryWords = words(query);
-  const scored = index.map(({ intent, phrases }) => {
-    const matched = new Set<string>();
-    let bonus = 0;
+function findIntents(query: string): Intent[] {
+  const q = tokens(query);
+  if (!q.length) return [];
+  const ranked = intentIndex.map(({ intent, phrases }) => {
+    let best = 0;
     for (const phrase of phrases) {
-      const found = phrase.map((known) => queryWords.find((word) => matchesWord(word, known)));
-      if (found.some((word) => word === undefined)) continue;
-      found.forEach((word) => matched.add(word as string));
-      if (phrase.length > 1) bonus = Math.max(bonus, phrase.length);
+      // Require every term of a multiword phrase to be present.
+      const hits = phrase.filter(known => q.some(word => matchesWord(word, known))).length;
+      if (hits === phrase.length) best = Math.max(best, phrase.length * 3 + 1);
+      else if (phrase.length === 1 && hits) best = Math.max(best, 3);
     }
-    return { intent, score: matched.size + bonus };
-  }).filter((result) => result.score > 0).sort((a, b) => b.score - a.score);
-  if (!scored.length) {
-    // "Where is the embassy?" names no service, so offer the contact details.
-    const asksForEmbassy = ['embassy', 'ambassade', 'سفارة'].some((name) => queryWords.includes(stripArticle(normalize(name))));
-    return asksForEmbassy ? intents.filter((intent) => intent.id === 'contact') : [];
+    // Tracking questions are more specific than generic passport questions.
+    if (intent.id === 'passport-tracking' && best && q.some(w => ['track', 'tracking', 'status', 'suivi', 'suivre', 'statut', 'تتبع', 'متابعه', 'واجد'].includes(w))) best += 3;
+    return { intent, score: best };
+  }).filter(x => x.score > 0).sort((a,b) => b.score - a.score);
+  if (!ranked.length) {
+    return q.some(w => ['embassy', 'ambassade', 'سفاره', 'ambasada'].includes(w))
+      ? intents.filter(i => i.id === 'contact') : [];
   }
-  return scored.filter((result) => result.score === scored[0].score).slice(0, 2).map((result) => result.intent);
+  const top = ranked[0].score;
+  return ranked.filter(x => x.score >= Math.max(4, top - 1)).slice(0, 2).map(x => x.intent);
 }
-
-const smallTalk: { words: string[]; reply: Record<Locale, string> }[] = [
-  {
-    words: ['hello', 'hi', 'hey', 'bonjour', 'salut', 'bonsoir', 'salam', 'مرحبا', 'سلام', 'السلام عليكم'],
-    reply: { en: 'Hello! Which consular service do you need?', fr: 'Bonjour ! De quel service consulaire avez-vous besoin ?', ar: 'مرحباً! ما الخدمة القنصلية التي تحتاجها؟' },
-  },
-  {
-    words: ['thanks', 'thank you', 'merci', 'شكرا', 'شكرا لك'],
-    reply: { en: 'You’re welcome. Ask me if you need anything else.', fr: 'Avec plaisir. N’hésitez pas si vous avez une autre question.', ar: 'على الرحب والسعة. اسألني إن احتجت إلى شيء آخر.' },
-  },
-];
-
-// Only a message that is nothing but a greeting or thanks counts as small talk.
-function findSmallTalk(query: string) {
-  const text = normalize(query);
-  return smallTalk.find((item) => item.words.some((word) => normalize(word) === text));
+const greetings: Record<string, Record<Locale, string>> = {
+  hello: { en: 'Hello! What consular service can I help you find?', fr: 'Bonjour ! Quel service consulaire recherchez-vous ?', ar: 'مرحبا! ما الخدمة القنصلية التي تبحث عنها؟' },
+  thanks: { en: 'You’re welcome! Is there another service you need?', fr: 'Avec plaisir ! Avez-vous une autre question ?', ar: 'على الرحب والسعة! هل تحتاج مساعدة أخرى؟' },
+};
+function smallTalk(query: string): keyof typeof greetings | null {
+  const q = normalize(query);
+  if (['hi','hello','hey','bonjour','salut','salam','مرحبا','سلام','السلام عليكم'].includes(q)) return 'hello';
+  if (['thanks','thank you','merci','شكرا','شكرا لك'].includes(q)) return 'thanks';
+  return null;
 }
+const followUp = /^(and|also|what about|how about|et|aussi|و|وماذا|زيد|واش|شحال|combien|how much|what documents|which documents|الوثائق|الملف|documents|fees|frais|رسوم|prix|cost|appointment|rdv|موعد)\b/i;
+const privateNumber = /(?:\d[ -]?){10,}|[A-Z]{2}\d{6,}/i;
 
 type ChatMessage = { from: 'user' | 'bot'; text: string; links?: string[] };
 
 const copy = {
-  en: { title: 'Consular assistant', online: 'Embassy information guide', intro: 'Hello! I can help you find official information about passports, visas, registration, forms, 12S certificates, tracking and contact details.', placeholder: 'Type your question…', send: 'Send question', introTitle: 'What do you need help with?', prompts: ['Passport renewal', 'Visa to Algeria', 'Consular registration', '12S certificate'], unknown: 'I’m not sure which service you mean. Try a short phrase such as “passport renewal”, “visa”, “12S”, “forms” or “contact”. You can also use the official pages below.', source: 'Official page', privacy: 'General guidance only. Confirm requirements with the Embassy. Please don’t enter personal document numbers.', close: 'Close consular assistant' },
-  fr: { title: 'Assistant consulaire', online: 'Guide d’information de l’ambassade', intro: 'Bonjour ! Je peux vous aider à trouver les informations officielles sur les passeports, visas, immatriculation, formulaires, acte 12S, suivi et coordonnées.', placeholder: 'Écrivez votre question…', send: 'Envoyer la question', introTitle: 'Quel service recherchez-vous ?', prompts: ['Renouveler un passeport', 'Visa pour l’Algérie', 'Immatriculation', 'Acte 12S'], unknown: 'Je ne suis pas sûr du service recherché. Essayez une courte expression comme « passeport », « visa », « 12S », « formulaires » ou « contact ». Vous pouvez aussi consulter les pages officielles ci-dessous.', source: 'Page officielle', privacy: 'Informations générales uniquement. Confirmez les conditions auprès de l’ambassade. Ne saisissez pas de numéro de document personnel.', close: 'Fermer l’assistant consulaire' },
-  ar: { title: 'المساعد القنصلي', online: 'دليل معلومات السفارة', intro: 'مرحباً! أساعدك في العثور على المعلومات الرسمية حول جوازات السفر والتأشيرات والتسجيل والاستمارات وشهادة 12S والمتابعة والاتصال.', placeholder: 'اكتب سؤالك…', send: 'إرسال السؤال', introTitle: 'ما الخدمة التي تحتاجها؟', prompts: ['تجديد جواز السفر', 'تأشيرة الجزائر', 'التسجيل القنصلي', 'شهادة 12S'], unknown: 'لم أتمكن من تحديد الخدمة المقصودة. جرّب عبارة قصيرة مثل «جواز السفر» أو «تأشيرة» أو «12S» أو «استمارات» أو «اتصال». يمكنك أيضاً استخدام الصفحات الرسمية أدناه.', source: 'الصفحة الرسمية', privacy: 'هذه معلومات إرشادية عامة. تحقق من الشروط لدى السفارة. يرجى عدم إدخال أرقام وثائقك الشخصية.', close: 'إغلاق المساعد القنصلي' },
+  en: { title: 'Consular assistant', online: 'Unofficial consular information guide', intro: 'Hello! I can help you find official information about passports, visas, registration, forms, 12S certificates, tracking and contact details.', placeholder: 'Type your question…', send: 'Send question', introTitle: 'What do you need help with?', prompts: ['Passport renewal', 'Visa to Algeria', 'Consular registration', '12S certificate'], unknown: 'I’m not sure which service you mean. Try a short phrase such as “passport renewal”, “visa”, “12S”, “forms” or “contact”. You can also use the official pages below.', source: 'Official page', privacy: 'General guidance only. Confirm requirements with the Embassy. Please don’t enter personal document numbers.', close: 'Close consular assistant' },
+  fr: { title: 'Assistant consulaire', online: 'Guide consulaire non officiel', intro: 'Bonjour ! Je peux vous aider à trouver les informations officielles sur les passeports, visas, immatriculation, formulaires, acte 12S, suivi et coordonnées.', placeholder: 'Écrivez votre question…', send: 'Envoyer la question', introTitle: 'Quel service recherchez-vous ?', prompts: ['Renouveler un passeport', 'Visa pour l’Algérie', 'Immatriculation', 'Acte 12S'], unknown: 'Je ne suis pas sûr du service recherché. Essayez une courte expression comme « passeport », « visa », « 12S », « formulaires » ou « contact ». Vous pouvez aussi consulter les pages officielles ci-dessous.', source: 'Page officielle', privacy: 'Informations générales uniquement. Confirmez les conditions auprès de l’ambassade. Ne saisissez pas de numéro de document personnel.', close: 'Fermer l’assistant consulaire' },
+  ar: { title: 'المساعد القنصلي', online: 'دليل قنصلي غير رسمي', intro: 'مرحباً! أساعدك في العثور على المعلومات الرسمية حول جوازات السفر والتأشيرات والتسجيل والاستمارات وشهادة 12S والمتابعة والاتصال.', placeholder: 'اكتب سؤالك…', send: 'إرسال السؤال', introTitle: 'ما الخدمة التي تحتاجها؟', prompts: ['تجديد جواز السفر', 'تأشيرة الجزائر', 'التسجيل القنصلي', 'شهادة 12S'], unknown: 'لم أتمكن من تحديد الخدمة المقصودة. جرّب عبارة قصيرة مثل «جواز السفر» أو «تأشيرة» أو «12S» أو «استمارات» أو «اتصال». يمكنك أيضاً استخدام الصفحات الرسمية أدناه.', source: 'الصفحة الرسمية', privacy: 'هذه معلومات إرشادية عامة. تحقق من الشروط لدى السفارة. يرجى عدم إدخال أرقام وثائقك الشخصية.', close: 'إغلاق المساعد القنصلي' },
 };
 
 export function ConsularHelp({ locale }: { locale: Locale }) {
@@ -208,28 +212,36 @@ export function ConsularHelp({ locale }: { locale: Locale }) {
   const [query, setQuery] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const t = copy[locale];
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' }); }, [messages, open]);
 
-  function answer(question: string): { text: string; links?: string[] } {
-    const chat = findSmallTalk(question);
-    if (chat) return { text: chat.reply[locale] };
-
-    const found = findIntents(question);
-    // A bare "how much?" refers to the service discussed just before.
-    if (found.length === 1 && found[0].id === 'other-services') {
-      const previous = [...messages].reverse().flatMap((message) => message.links ?? []).find((id) => id !== 'other-services' && id !== 'contact');
-      const topic = intents.find((intent) => intent.id === previous);
-      if (topic && words(question).length <= 2) found.push(topic);
+  function answer(question: string, history: ChatMessage[]): { text: string; links?: string[] } {
+    if (privateNumber.test(question)) return {
+      text: locale === 'ar' ? 'لحماية خصوصيتك، لا تشارك أرقام جواز السفر أو الهوية هنا. أعد السؤال دون معلومات شخصية.' :
+        locale === 'fr' ? 'Pour votre confidentialité, ne partagez pas de numéros de passeport ou de pièces d’identité ici. Reformulez sans données personnelles.' :
+        'For your privacy, do not share passport or identity numbers here. Please ask without personal information.'
+    };
+    const greeting = smallTalk(question);
+    if (greeting) return { text: greetings[greeting][locale] };
+    let found = findIntents(question);
+    const previous = [...history].reverse().find(m => m.from === 'bot' && m.links?.some(id => id !== 'contact' && id !== 'other-services'));
+    const previousId = previous?.links?.find(id => id !== 'contact' && id !== 'other-services');
+    const previousIntent = intents.find(i => i.id === previousId);
+    const shortFollowUp = tokens(question).length <= 5 && followUp.test(normalize(question));
+    if (previousIntent && shortFollowUp && (found.length === 0 || (found.length === 1 && found[0].id === 'other-services'))) {
+      if (found.length === 0) found = [previousIntent];
+      else found = [found[0], previousIntent];
     }
     if (!found.length) return { text: t.unknown, links: ['other-services', 'contact'] };
-    return {
-      text: found.map((intent) => intent.answer[locale]).join('\n\n'),
-      links: found.map((intent) => intent.id),
-    };
+    return { text: found.map(intent => intent.answer[locale]).join('\n\n'), links: [...new Set(found.map(intent => intent.id))] };
   }
-
   function ask(question: string) {
-    const result = answer(question);
-    setMessages((current) => [...current, { from: 'user', text: question }, { from: 'bot', ...result }]);
+    const clean = question.trim().slice(0, 300);
+    if (!clean) return;
+    setMessages(current => {
+      const result = answer(clean, current);
+      return [...current, { from: 'user' as const, text: clean }, { from: 'bot' as const, ...result }].slice(-40);
+    });
     setQuery('');
   }
 
@@ -247,7 +259,7 @@ export function ConsularHelp({ locale }: { locale: Locale }) {
           <button type="button" onClick={() => setOpen(false)} aria-label={t.close} className="rounded-lg p-2 text-white/85 transition hover:bg-white/15 hover:text-white"><X size={18}/></button>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#f7f9f6] p-4" aria-live="polite">
+        <div ref={scrollRef} dir={locale === 'ar' ? 'rtl' : 'ltr'} className="min-h-0 flex-1 space-y-3 overflow-y-auto bg-[#f7f9f6] p-4" aria-live="polite">
           <div className="max-w-[94%] rounded-2xl rounded-ss-sm border border-[#e7ebe4] bg-white p-3.5 text-sm leading-relaxed text-[#30433a] shadow-sm">
             {t.intro}
           </div>
@@ -268,8 +280,9 @@ export function ConsularHelp({ locale }: { locale: Locale }) {
 
         <div className="border-t border-[#e8ece6] bg-white px-4 pb-3 pt-3">
           <p className="mb-2 flex items-start gap-1.5 text-[10px] leading-relaxed text-gray-500"><ShieldCheck size={13} className="mt-0.5 shrink-0 text-[#468060]"/>{t.privacy}</p>
+          {messages.length > 0 && <button type="button" onClick={() => { setMessages([]); setQuery(''); }} className="mb-2 text-xs font-semibold text-[#176647] underline underline-offset-2">{locale === 'ar' ? 'محادثة جديدة' : locale === 'fr' ? 'Nouvelle conversation' : 'New conversation'}</button>}
           <form onSubmit={submit} className="flex items-center gap-2 rounded-2xl border border-[#dce4dc] bg-[#fafcf9] p-1.5 focus-within:border-[#78a589] focus-within:ring-2 focus-within:ring-[#dcece0]">
-            <input value={query} onChange={(event) => setQuery(event.target.value)} maxLength={300} placeholder={t.placeholder} aria-label={t.placeholder} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-gray-800 outline-none placeholder:text-gray-400"/>
+            <input dir={locale === 'ar' ? 'rtl' : 'ltr'} value={query} onChange={(event) => setQuery(event.target.value)} maxLength={300} placeholder={t.placeholder} aria-label={t.placeholder} className="min-w-0 flex-1 bg-transparent px-2 py-2 text-sm text-gray-800 outline-none placeholder:text-gray-400"/>
             <button type="submit" disabled={!query.trim()} aria-label={t.send} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#176647] text-white transition hover:bg-[#0f5137] disabled:cursor-not-allowed disabled:opacity-40"><Send size={16}/></button>
           </form>
         </div>
