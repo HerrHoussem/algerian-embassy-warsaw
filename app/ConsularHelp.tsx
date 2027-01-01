@@ -184,7 +184,8 @@ function findIntents(query: string): Intent[] {
       ? intents.filter(i => i.id === 'contact') : [];
   }
   const top = ranked[0].score;
-  return ranked.filter(x => x.score >= Math.max(4, top - 1)).slice(0, 2).map(x => x.intent);
+  // Single-word service aliases score 3, so keep that valid baseline.
+  return ranked.filter(x => x.score >= Math.max(3, top - 1)).slice(0, 2).map(x => x.intent);
 }
 const greetings: Record<string, Record<Locale, string>> = {
   hello: { en: 'Hello! What consular service can I help you find?', fr: 'Bonjour ! Quel service consulaire recherchez-vous ?', ar: 'مرحبا! ما الخدمة القنصلية التي تبحث عنها؟' },
@@ -196,7 +197,47 @@ function smallTalk(query: string): keyof typeof greetings | null {
   if (['thanks','thank you','merci','شكرا','شكرا لك'].includes(q)) return 'thanks';
   return null;
 }
-const followUp = /^(and|also|what about|how about|et|aussi|و|وماذا|زيد|واش|شحال|combien|how much|what documents|which documents|الوثائق|الملف|documents|fees|frais|رسوم|prix|cost|appointment|rdv|موعد)\b/i;
+type FollowUpKind = 'documents' | 'fees' | 'process' | 'timing' | 'appointment';
+
+const followUpCopy: Record<Locale, Record<FollowUpKind, string>> = {
+  en: {
+    documents: 'For this service, required documents can depend on your situation. Check the current checklist on the official page so you have the complete list.',
+    fees: 'Fees can change. Please check the official service page or contact the Embassy for the current amount.',
+    process: 'Open the official page for this service to see the current steps and where to submit your request.',
+    timing: 'Processing times can vary. Check the official page or contact the Embassy for current timing information.',
+    appointment: 'Appointment availability and booking steps can change. Please check the official page or contact the Embassy directly.',
+  },
+  fr: {
+    documents: 'Les pièces requises peuvent dépendre de votre situation. Consultez la liste officielle à jour afin d’obtenir la liste complète.',
+    fees: 'Les frais peuvent changer. Consultez la page officielle du service ou contactez l’ambassade pour connaître le montant actuel.',
+    process: 'Consultez la page officielle de ce service pour connaître les étapes actuelles et le lieu de dépôt de votre demande.',
+    timing: 'Les délais peuvent varier. Consultez la page officielle ou contactez l’ambassade pour obtenir les délais à jour.',
+    appointment: 'Les disponibilités et modalités de rendez-vous peuvent changer. Consultez la page officielle ou contactez directement l’ambassade.',
+  },
+  ar: {
+    documents: 'قد تختلف الوثائق المطلوبة حسب حالتك. راجع القائمة الرسمية الحالية حتى تحصل على القائمة الكاملة.',
+    fees: 'قد تتغير الرسوم. راجع صفحة الخدمة الرسمية أو اتصل بالسفارة لمعرفة المبلغ الحالي.',
+    process: 'راجع الصفحة الرسمية لهذه الخدمة لمعرفة الخطوات الحالية ومكان إيداع طلبك.',
+    timing: 'قد تختلف مدة المعالجة. راجع الصفحة الرسمية أو اتصل بالسفارة لمعرفة المدة الحالية.',
+    appointment: 'قد تتغير المواعيد وإجراءات الحجز. راجع الصفحة الرسمية أو اتصل بالسفارة مباشرة.',
+  },
+};
+
+const clarification: Record<Locale, string> = {
+  en: 'I found more than one possible service. Choose the page that matches your question, or tell me which service you mean.',
+  fr: 'J’ai trouvé plusieurs services possibles. Choisissez la page qui correspond à votre question ou précisez le service recherché.',
+  ar: 'وجدت أكثر من خدمة محتملة. اختر الصفحة المناسبة لسؤالك أو وضّح الخدمة التي تقصدها.',
+};
+
+function followUpKind(question: string): FollowUpKind | null {
+  const text = normalize(question);
+  if (/document|paper|requirement|piece|justificatif|doc|وثائق|وثيقه|مستند|اوراق|ورق|مطلوب|formulaire|forms?/.test(text)) return 'documents';
+  if (/how much|much|fee|fees|cost|price|frais|combien|prix|cout|tarif|كم|رسوم|تكلفه|ثمن|شحال|بشحال/.test(text)) return 'fees';
+  if (/appointment|booking|rendez vous|rendezvous|rdv|موعد|حجز/.test(text)) return 'appointment';
+  if (/how long|delay|duration|processing time|days|temps|delai|duree|مدة|وقت|يستغرق/.test(text)) return 'timing';
+  if (/how to|how do|apply|application|process|procedure|steps|demarche|etapes|comment|كيف|خطوات|اجراء|التقديم/.test(text)) return 'process';
+  return null;
+}
 const privateNumber = /(?:\d[ -]?){10,}|[A-Z]{2}\d{6,}/i;
 
 type ChatMessage = { from: 'user' | 'bot'; text: string; links?: string[] };
@@ -223,16 +264,22 @@ export function ConsularHelp({ locale }: { locale: Locale }) {
     };
     const greeting = smallTalk(question);
     if (greeting) return { text: greetings[greeting][locale] };
-    let found = findIntents(question);
-    const previous = [...history].reverse().find(m => m.from === 'bot' && m.links?.some(id => id !== 'contact' && id !== 'other-services'));
-    const previousId = previous?.links?.find(id => id !== 'contact' && id !== 'other-services');
-    const previousIntent = intents.find(i => i.id === previousId);
-    const shortFollowUp = tokens(question).length <= 5 && followUp.test(normalize(question));
-    if (previousIntent && shortFollowUp && (found.length === 0 || (found.length === 1 && found[0].id === 'other-services'))) {
-      if (found.length === 0) found = [previousIntent];
-      else found = [found[0], previousIntent];
+    const found = findIntents(question);
+    const currentTopics = found.filter(intent => intent.id !== 'other-services');
+    const previousBot = [...history].reverse().find(message => message.from === 'bot');
+    const previousTopics = previousBot?.links?.filter(id => id !== 'other-services') ?? [];
+    // Only reuse context when the previous answer identified one service clearly.
+    const previousIntent = previousTopics.length === 1
+      ? intents.find(intent => intent.id === previousTopics[0])
+      : undefined;
+    const contextIntent = currentTopics.length === 1 ? currentTopics[0] : currentTopics.length === 0 ? previousIntent : undefined;
+    const followUp = followUpKind(question);
+
+    if (followUp && contextIntent && currentTopics.length <= 1) {
+      return { text: followUpCopy[locale][followUp], links: [contextIntent.id] };
     }
     if (!found.length) return { text: t.unknown, links: ['other-services', 'contact'] };
+    if (found.length > 1) return { text: clarification[locale], links: found.map(intent => intent.id) };
     return { text: found.map(intent => intent.answer[locale]).join('\n\n'), links: [...new Set(found.map(intent => intent.id))] };
   }
   function ask(question: string) {
